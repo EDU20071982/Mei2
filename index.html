@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E.S.C Gestão MEI - Controle de Notas & Comissões</title>
+  <style>
+    :root {
+      --cor-primaria: #1e3a8a;
+      --cor-secundaria: #2563eb;
+      --cor-sucesso: #16a34a;
+      --cor-alerta: #ca8a04;
+      --cor-perigo: #dc2626;
+      --cor-fundo: #f8fafc;
+      --cor-card: #ffffff;
+      --cor-texto: #0f172a;
+      --cor-borda: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--cor-fundo); color: var(--cor-texto); padding: 20px; line-height: 1.5; }
+    .container { max-width: 1200px; margin: 0 auto; display: grid; gap: 20px; }
+    
+    header { background: var(--cor-card); padding: 20px 24px; border-radius: 12px; border: 1px solid var(--cor-borda); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    h1 { font-size: 1.5rem; color: var(--cor-primaria); font-weight: 700; }
+    
+    .seletor-cliente-box { display: flex; align-items: center; gap: 10px; background: #f1f5f9; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--cor-borda); }
+    .seletor-cliente-box select { padding: 8px 12px; border: 1px solid var(--cor-borda); border-radius: 6px; font-weight: 600; background: white; font-size: 0.95rem; color: var(--cor-texto); cursor: pointer; }
+    
+    .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; }
+    .card { background: var(--cor-card); padding: 20px; border-radius: 12px; border: 1px solid var(--cor-borda); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .card-cabecalho { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .card-titulo { font-size: 0.8rem; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+    .card-valor { font-size: 1.6rem; font-weight: 700; margin-top: 5px; color: var(--cor-texto); }
+    .card-subvalor { font-size: 0.85rem; color: var(--cor-sucesso); font-weight: 600; margin-top: 4px; }
+    
+    .barra-progresso-fundo { background: #e2e8f0; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 12px; }
+    .barra-progresso-preenchimento { height: 100%; background: var(--cor-secundaria); width: 0%; transition: width 0.3s ease, background-color 0.3s ease; }
+    
+    .grid-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+    @media (max-width: 850px) { .grid-2 { grid-template-columns: 1fr; } }
+    
+    form { display: grid; gap: 14px; }
+    .grupo-form { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 0.85rem; font-weight: 600; color: #334155; }
+    input, select { padding: 10px 12px; border: 1px solid var(--cor-borda); border-radius: 6px; font-size: 0.95rem; outline: none; transition: border-color 0.2s; }
+    input:focus, select:focus { border-color: var(--cor-secundaria); }
+    
+    .btn { background: var(--cor-secundaria); color: white; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.9rem; }
+    .btn:hover { opacity: 0.9; }
+    .btn-sucesso { background: var(--cor-sucesso); }
+    .btn-secundario { background: #64748b; }
+    .btn-perigo { background: var(--cor-perigo); }
+    
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--cor-borda); }
+    th { background: #f8fafc; font-weight: 600; color: #475569; }
+    .btn-excluir { background: transparent; color: var(--cor-perigo); border: none; cursor: pointer; font-weight: bold; }
+    
+    .grade-mensal { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 10px; }
+    .caixa-mes { background: #f8fafc; padding: 12px; border-radius: 8px; text-align: center; border: 1px solid var(--cor-borda); }
+    .nome-mes { font-size: 0.8rem; color: #64748b; font-weight: 700; text-transform: uppercase; }
+    .valor-mes { font-size: 0.9rem; font-weight: 700; margin-top: 4px; color: #0f172a; }
+    .comissao-mes { font-size: 0.78rem; color: var(--cor-sucesso); font-weight: 600; margin-top: 2px; }
+
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 100; }
+    .modal-content { background: white; padding: 25px; border-radius: 12px; max-width: 450px; width: 90%; display: grid; gap: 15px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>E.S.C Gestão MEI</h1>
+    <div class="seletor-cliente-box">
+      <label for="selectCliente"><strong>Cliente:</strong></label>
+      <select id="selectCliente" onchange="trocarCliente()"></select>
+      <button class="btn btn-sucesso" onclick="abrirModalCliente()">+ Novo Cliente</button>
+    </div>
+  </header>
+
+  <div class="dashboard">
+    <div class="card">
+      <div class="card-titulo">Faturamento NFs (Ano)</div>
+      <div class="card-valor" id="totalAno">R$ 0,00</div>
+      <div class="barra-progresso-fundo"><div class="barra-progresso-preenchimento" id="barraProgresso"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-titulo">Comissão 5% (Ano)</div>
+      <div class="card-valor" id="totalComissaoAno" style="color: var(--cor-sucesso);">R$ 0,00</div>
+      <div class="card-subvalor" id="subtotalGeralAno">Total com 5%: R$ 0,00</div>
+    </div>
+    <div class="card">
+      <div class="card-titulo">Limite Restante IR</div>
+      <div class="card-valor" id="limiteRestante">R$ 0,00</div>
+    </div>
+    <div class="card">
+      <div class="card-titulo">Percentual Usado</div>
+      <div class="card-valor" id="percentualUsado">0,0%</div>
+    </div>
+    <div class="card">
+      <div class="card-titulo">Teto Anual Configurado</div>
+      <div style="display: flex; gap: 6px; margin-top: 8px;">
+        <input type="number" id="limiteCliente" style="width: 100%;" step="1000" onchange="salvarLimiteCliente()">
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-titulo" style="margin-bottom: 12px;">Registrar Nota Fiscal</div>
+      <form id="formNota" onsubmit="adicionarNota(event)">
+        <div class="grupo-form">
+          <label for="numeroNota">Número da Nota Fiscal</label>
+          <input type="text" id="numeroNota" required placeholder="Ex: NF-001">
+        </div>
+        <div class="grupo-form">
+          <label for="dataNota">Data de Emissão</label>
+          <input type="date" id="dataNota" required>
+        </div>
+        <div class="grupo-form">
+          <label for="valorNota">Valor da Nota (R$)</label>
+          <input type="number" id="valorNota" step="0.01" required placeholder="0,00">
+        </div>
+        <div class="grupo-form">
+          <label for="obsNota">Observação / Tomador</label>
+          <input type="text" id="obsNota" placeholder="Ex: Serviços prestados">
+        </div>
+        <button type="submit" class="btn" style="margin-top: 5px;">Salvar Nota + Calc 5%</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-titulo">Resumo Mensal (NFs & 5% Comissão)</div>
+      <div class="grade-mensal" id="gradeMensal"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-cabecalho">
+      <div class="card-titulo" id="tituloTabela">Histórico de Notas Lançadas</div>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn btn-sucesso" onclick="exportarCSV()">📊 Exportar Excel / CSV</button>
+        <button class="btn btn-perigo" onclick="excluirClienteAtual()">Excluir Cliente</button>
+      </div>
+    </div>
+    <table id="tabelaNotas">
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Nº NF</th>
+          <th>Valor NF</th>
+          <th>5% Comissão</th>
+          <th>Total (+5%)</th>
+          <th>Observação</th>
+          <th>Ação</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Cadastrar Cliente -->
+<div class="modal" id="modalCliente">
+  <div class="modal-content">
+    <h3 style="color: var(--cor-primaria);">Cadastrar Novo Cliente</h3>
+    <div class="grupo-form">
+      <label>Nome do Cliente / Empresa</label>
+      <input type="text" id="novoNomeCliente" placeholder="Ex: João Silva">
+    </div>
+    <div class="grupo-form">
+      <label>CPF / CNPJ do Cliente</label>
+      <input type="text" id="novoDocCliente" placeholder="000.000.000-00">
+    </div>
+    <div class="grupo-form">
+      <label>Limite/Teto Anual para IR (R$)</label>
+      <input type="number" id="novoLimiteCliente" value="81000" step="1000">
+    </div>
+    <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px;">
+      <button class="btn btn-secundario" onclick="fecharModalCliente()">Cancelar</button>
+      <button class="btn btn-sucesso" onclick="salvarNovoCliente()">Cadastrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let clientes = JSON.parse(localStorage.getItem('banco_clientes_db')) || [
+    { id: 1, nome: "Cliente Exemplo 1", doc: "00.000.000/0001-00", limite: 81000 },
+    { id: 2, nome: "Cliente Exemplo 2", doc: "111.222.333-44", limite: 81000 }
+  ];
+  
+  let clienteAtualId = parseInt(localStorage.getItem('cliente_atual_id')) || clientes[0]?.id || 1;
+  let notasFiscais = JSON.parse(localStorage.getItem('banco_notas_multi_db')) || [];
+
+  document.getElementById('dataNota').valueAsDate = new Date();
+
+  function salvarTudo() {
+    localStorage.setItem('banco_clientes_db', JSON.stringify(clientes));
+    localStorage.setItem('cliente_atual_id', clienteAtualId);
+    localStorage.setItem('banco_notas_multi_db', JSON.stringify(notasFiscais));
+    atualizarInterface();
+  }
+
+  function carregarSeletorClientes() {
+    const select = document.getElementById('selectCliente');
+    select.innerHTML = clientes.map(c => `
+      <option value="${c.id}" ${c.id === clienteAtualId ? 'selected' : ''}>${c.nome}</option>
+    `).join('');
+  }
+
+  function trocarCliente() {
+    clienteAtualId = parseInt(document.getElementById('selectCliente').value);
+    localStorage.setItem('cliente_atual_id', clienteAtualId);
+    atualizarInterface();
+  }
+
+  function abrirModalCliente() { document.getElementById('modalCliente').style.display = 'flex'; }
+  function fecharModalCliente() { document.getElementById('modalCliente').style.display = 'none'; }
+
+  function salvarNovoCliente() {
+    const nome = document.getElementById('novoNomeCliente').value.trim();
+    const doc = document.getElementById('novoDocCliente').value.trim();
+    const limite = parseFloat(document.getElementById('novoLimiteCliente').value) || 81000;
+
+    if (!nome) { alert("Informe o nome do cliente."); return; }
+
+    const novoCliente = { id: Date.now(), nome, doc, limite };
+    clientes.push(novoCliente);
+    clienteAtualId = novoCliente.id;
+    
+    document.getElementById('novoNomeCliente').value = '';
+    document.getElementById('novoDocCliente').value = '';
+    fecharModalCliente();
+    salvarTudo();
+  }
+
+  function excluirClienteAtual() {
+    if (clientes.length <= 1) {
+      alert("Você precisa manter pelo menos um cliente cadastrado.");
+      return;
+    }
+    const cliente = clientes.find(c => c.id === clienteAtualId);
+    if (confirm(`Tem certeza que deseja excluir o cliente "${cliente.nome}" e todas as suas notas?`)) {
+      clientes = clientes.filter(c => c.id !== clienteAtualId);
+      notasFiscais = notasFiscais.filter(n => n.clienteId !== clienteAtualId);
+      clienteAtualId = clientes[0].id;
+      salvarTudo();
+    }
+  }
+
+  function salvarLimiteCliente() {
+    const cliente = clientes.find(c => c.id === clienteAtualId);
+    if (cliente) {
+      cliente.limite = parseFloat(document.getElementById('limiteCliente').value) || 81000;
+      salvarTudo();
+    }
+  }
+
+  function adicionarNota(evento) {
+    evento.preventDefault();
+    const valor = parseFloat(document.getElementById('valorNota').value);
+    const comissao = valor * 0.05;
+
+    const nota = {
+      id: Date.now(),
+      clienteId: clienteAtualId,
+      numeroNota: document.getElementById('numeroNota').value,
+      dataNota: document.getElementById('dataNota').value,
+      valorNota: valor,
+      comissao5: comissao,
+      valorTotal: valor + comissao,
+      obsNota: document.getElementById('obsNota').value
+    };
+    notasFiscais.push(nota);
+    salvarTudo();
+    document.getElementById('formNota').reset();
+    document.getElementById('dataNota').valueAsDate = new Date();
+  }
+
+  function excluirNota(id) {
+    notasFiscais = notasFiscais.filter(item => item.id !== id);
+    salvarTudo();
+  }
+
+  function atualizarInterface() {
+    carregarSeletorClientes();
+    const cliente = clientes.find(c => c.id === clienteAtualId) || clientes[0];
+    if (!cliente) return;
+
+    document.getElementById('limiteCliente').value = cliente.limite;
+    document.getElementById('tituloTabela').innerText = `Histórico de Notas: ${cliente.nome} (${cliente.doc || 'Sem Doc'})`;
+
+    const anoAtual = new Date().getFullYear();
+    const notasDoCliente = notasFiscais.filter(n => n.clienteId === cliente.id && new Date(n.dataNota).getFullYear() === anoAtual);
+    
+    const totalAno = notasDoCliente.reduce((acc, item) => acc + item.valorNota, 0);
+    const totalComissaoAno = notasDoCliente.reduce((acc, item) => acc + (item.comissao5 || item.valorNota * 0.05), 0);
+    const totalGeralAno = totalAno + totalComissaoAno;
+
+    const restante = cliente.limite - totalAno;
+    const percentual = cliente.limite > 0 ? (totalAno / cliente.limite) * 100 : 0;
+
+    document.getElementById('totalAno').innerText = totalAno.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    document.getElementById('totalComissaoAno').innerText = totalComissaoAno.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    document.getElementById('subtotalGeralAno').innerText = `Total + 5%: ${totalGeralAno.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
+    
+    document.getElementById('limiteRestante').innerText = restante.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    document.getElementById('percentualUsado').innerText = percentual.toFixed(1) + '%';
+
+    const barra = document.getElementById('barraProgresso');
+    barra.style.width = Math.min(percentual, 100) + '%';
+    barra.style.backgroundColor = percentual > 100 ? 'var(--cor-perigo)' : percentual > 80 ? 'var(--cor-alerta)' : 'var(--cor-secundaria)';
+
+    renderizarResumoMensal(notasDoCliente);
+    renderizarTabela(cliente.id);
+  }
+
+  function renderizarResumoMensal(notasDoCliente) {
+    const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    const totaisMensais = new Array(12).fill(0);
+    const comissoesMensais = new Array(12).fill(0);
+
+    notasDoCliente.forEach(item => {
+      const mes = new Date(item.dataNota).getMonth();
+      totaisMensais[mes] += item.valorNota;
+      comissoesMensais[mes] += (item.comissao5 || item.valorNota * 0.05);
+    });
+
+    const grade = meses.map((nomeMes, indice) => `
+      <div class="caixa-mes">
+        <div class="nome-mes">${nomeMes}</div>
+        <div class="valor-mes">${totaisMensais[indice].toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</div>
+        <div class="comissao-mes">+5%: ${comissoesMensais[indice].toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</div>
+      </div>
+    `).join('');
+    document.getElementById('gradeMensal').innerHTML = grade;
+  }
+
+  function renderizarTabela(clienteId) {
+    const tbody = document.querySelector('#tabelaNotas tbody');
+    const notasDoCliente = notasFiscais.filter(n => n.clienteId === clienteId);
+
+    tbody.innerHTML = notasDoCliente.sort((a,b) => new Date(b.dataNota) - new Date(a.dataNota)).map(item => {
+      const comissao = item.comissao5 || item.valorNota * 0.05;
+      const total = item.valorTotal || item.valorNota + comissao;
+      return `
+        <tr>
+          <td>${new Date(item.dataNota).toLocaleDateString('pt-BR')}</td>
+          <td>${item.numeroNota}</td>
+          <td>${item.valorNota.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td>
+          <td style="color: var(--cor-sucesso); font-weight: 600;">${comissao.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td>
+          <td style="font-weight: 700;">${total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td>
+          <td>${item.obsNota || '-'}</td>
+          <td><button class="btn-excluir" onclick="excluirNota(${item.id})">Excluir</button></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function exportarCSV() {
+    const cliente = clientes.find(c => c.id === clienteAtualId);
+    const notasDoCliente = notasFiscais.filter(n => n.clienteId === cliente.id);
+
+    if (notasDoCliente.length === 0) {
+      alert("Não há notas fiscais cadastradas para este cliente!");
+      return;
+    }
+
+    let csvConteudo = "\uFEFF";
+    csvConteudo += `Cliente:;${cliente.nome};CPF/CNPJ:;${cliente.doc || '-'}\n`;
+    csvConteudo += "Data de Emissao;Numero da Nota;Valor NF (R$);Comissao 5% (R$);Total com 5% (R$);Observacao\n";
+
+    notasDoCliente.forEach(nota => {
+      const dataFmt = new Date(nota.dataNota).toLocaleDateString('pt-BR');
+      const obs = `"${(nota.obsNota || '').replace(/"/g, '""')}"`;
+      const valor = nota.valorNota.toFixed(2).replace('.', ',');
+      const comissao = (nota.comissao5 || nota.valorNota * 0.05).toFixed(2).replace('.', ',');
+      const total = (nota.valorTotal || nota.valorNota * 1.05).toFixed(2).replace('.', ',');
+
+      csvConteudo += `${dataFmt};${nota.numeroNota};${valor};${comissao};${total};${obs}\n`;
+    });
+
+    const blob = new Blob([csvConteudo], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    
+    const anoAtual = new Date().getFullYear();
+    const nomeArquivo = cliente.nome.replace(/[^a-zA-Z0-9]/g, "_");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `Notas_${nomeArquivo}_${anoAtual}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  atualizarInterface();
+</script>
+</body>
+</html>
